@@ -118,6 +118,16 @@ def test_a_step_carries_its_capture_and_images_in_a_row_go_together(course, caps
     assert beside["properties"]["imagePath"] == "c/U1-S2-M4.jpg" and "al lado de la imagen" in beside["content"]["content"]
 
 
+def test_an_image_beside_the_text_takes_only_the_next_paragraph(course, capsys):  # noqa: F811
+    content = media_content("\nEste otro párrafo va debajo, a todo el ancho.\n")
+    (course / "content" / "unit-01" / "content.md").write_text(content, encoding="utf-8")
+    _, bricks, _ = plan_of(course, {"U1-S2-M4": {"status": "uploaded", "asset_path": "c/U1-S2-M4.jpg", "alt": "alt"}})
+    i = next(k for k, b in enumerate(bricks) if b["type"] == "IMAGE_TEXT")
+    assert "al lado de la imagen" in bricks[i]["data"]["content"]["content"]
+    assert "debajo" not in bricks[i]["data"]["content"]["content"]
+    assert bricks[i + 1]["type"] == "TEXT" and "debajo" in bricks[i + 1]["data"]["content"]["content"]
+
+
 def test_a_placeholder_that_would_be_lost_in_a_directive_fails(course, capsys):  # noqa: F811
     lost = CONTENT.replace(":::accordion\n#### Longitud\nMás larga es mejor.\n:::",
                            ":::note\n" + placeholder("Imagen", "Perdida") + ":::\n\n:::accordion\n#### Longitud\nMás larga es mejor.\n:::")
@@ -141,3 +151,62 @@ def test_the_provisional_image_of_a_pending_resource(course, tmp_path):  # noqa:
     prepared, _ = build.prepare_assets(loaded, tmp_path / "pkg")
     assert prepared["U1-S2-M1"]["provisional_path"] == "media/U1-S2-M1.provisional.svg"
     assert (tmp_path / "pkg" / "media" / "U1-S2-M1.provisional.svg").is_file()
+
+
+# ── paragraphs, photographs through the text, alternative texts and ableist language ──────────────────────
+
+def set_rules(course_dir, **content):
+    path = course_dir / "course.yaml"
+    data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    data["rules"]["content"].update(content)
+    path.write_text(yaml.safe_dump(data, allow_unicode=True, sort_keys=False), encoding="utf-8")
+
+
+def test_a_long_paragraph_is_warned(course, capsys):  # noqa: F811
+    out = verify(course, CONTENT, capsys)
+    assert "Apartado 2: a paragraph of 180 words (at most 70)" in out
+    split = CONTENT.replace("{0} {0} {0}".format(" ".join(["palabra"] * 60)),
+                            "\n\n".join([" ".join(["palabra"] * 60)] * 3))
+    assert "a paragraph of" not in verify(course, split, capsys)
+
+
+def test_photographs_go_through_the_text_and_not_always_at_the_start(course, capsys):  # noqa: F811
+    set_rules(course, photo_per_words=50)
+    out = verify(course, CONTENT, capsys)
+    assert "0 photograph(s) or capture(s) for" in out and "about 3 are needed (one for every 50 words)" in out
+    head = "*[Objetivo U1.2 — Identificar]*\n"
+    opening = CONTENT.replace(head, head + "\n" + "".join(placeholder("Imagen", f"Foto {n}") + "\n" for n in range(3)))
+    out = verify(course, opening, capsys)
+    assert "about 3 are needed" not in out and "all 3 photographs open their section" in out
+    spread = CONTENT.replace(head, head + "\n" + placeholder("Imagen", "Foto 0") + "\n").replace(
+        ":::accordion", placeholder("Imagen", "Foto 1") + "\n" + placeholder("Imagen", "Foto 2") + "\n:::accordion")
+    assert "open their section" not in verify(course, spread, capsys)
+
+
+def test_ableist_expressions_and_metaphors_of_the_body_are_warned(course, capsys):  # noqa: F811
+    text = CONTENT.replace("Más larga es mejor.", "Empieza con buen pie: no elijas A ciegas.")
+    out = verify(course, text, capsys)
+    assert "“con buen pie”" in out and "“a ciegas”" in out and "sin información" in out
+    path = course / "course.yaml"
+    path.write_text(path.read_text(encoding="utf-8").replace("rules:\n", "rules:\n  ableist_language: 'off'\n", 1), encoding="utf-8")
+    assert "“a ciegas”" not in verify(course, text, capsys)
+
+
+def test_a_long_alternative_text_is_warned(course, capsys):  # noqa: F811
+    assert main(["media", "extract", "PWD"]) == 0
+    capsys.readouterr()
+    assert main(["media", "set", "PWD", "U1-S2-M1", "--alt", "x" * 160]) == 0
+    assert "the alternative text has 160 characters (more than 150)" in capsys.readouterr().out
+    assert "the alternative text has 160 characters" in verify(course, CONTENT, capsys)
+
+
+def test_an_illustration_goes_beside_the_objectives_of_the_introduction(course, capsys):  # noqa: F811
+    intro = "## Apartado 1 — Introducción y objetivos *(mín. 40 palabras)*\n"
+    beside = (placeholder("Ilustración", "Las metas de la unidad") + "> **Disposición:** junto al texto\n\n"
+              "Al terminar la unidad podrás:\n\n- Crear una contraseña robusta.\n- Reconocer una contraseña débil.\n\nY algo más.\n")
+    (course / "content" / "unit-01" / "content.md").write_text(CONTENT.replace(intro, intro + "\n" + beside), encoding="utf-8")
+    _, bricks, _ = plan_of(course, {"U1-S1-M1": {"status": "uploaded", "asset_path": "c/U1-S1-M1.png", "alt": "Metas"}})
+    i = next(k for k, b in enumerate(bricks) if b["type"] == "IMAGE_TEXT")
+    text = bricks[i]["data"]["content"]["content"]
+    assert "podrás:" in text and "<ul><li>" in text and "Reconocer una contraseña débil" in text and "algo más" not in text
+    assert bricks[i + 1]["type"] == "TEXT" and "algo más" in bricks[i + 1]["data"]["content"]["content"]

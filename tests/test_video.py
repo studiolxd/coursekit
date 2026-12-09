@@ -599,3 +599,14 @@ def test_the_zooms_of_a_recording_are_kept_for_the_details(course):  # noqa: F81
     assert "ZOOMS_CLOSE" in codes and "ZOOMS_MANY" in codes
     settings = video.screencast_setting(loaded)
     assert settings["scale"] == 1.4 and settings["pad_seconds"] == 1.0 and video._look(loaded)["screencast"] == settings
+
+
+def test_the_fill_and_the_ink_of_the_number_of_a_step(course):  # noqa: F811
+    from coursekit import course as coursemod
+    from coursekit.project import find_project
+
+    loaded = coursemod.load(find_project(), "PWD")
+    assert video._look(loaded)["badge"] == {"fill": "accent", "ink": None}
+    (course.parent.parent / "config" / "video.yaml").write_text("badge: {fill: '#1f4e79'}\n", encoding="utf-8")
+    loaded = coursemod.load(find_project(), "PWD")
+    assert video._look(loaded)["badge"] == {"fill": "#1f4e79", "ink": None}

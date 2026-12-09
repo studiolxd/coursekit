@@ -6,7 +6,9 @@ description: Writing a unit's content (content.md and assessment.md) from its ap
 # Writing a unit
 
 Mandatory format: `.coursekit/docs/content-format.md`. Write in {{language_name}};
-{{address_rule}}; {{inclusive_rule}}; tone: {{tone}}.
+{{address_rule}}; {{inclusive_rule}}; tone: {{tone}}. No ableist language and no disability or part of the body as a metaphor
+({{ableist_examples}}…): say what is meant ("without checking it", "with a good start"); `coursekit verify` warns of the
+expressions of its list (`rules › ableist_language`), with an alternative, but the rule is the meaning, not the list.
 
 ## Before writing
 
@@ -85,7 +87,9 @@ final summary under "Design out of date" so that a person decides.
     same closing line in every section.
 - By section `kind`:
   - `intro`: present the unit from the problem of the work it solves (in an expository course with *problem* in the cycle;
-    else its professional use), the objectives and how to study it. The objectives are written as the learner reads them,
+    else its professional use), the objectives and how to study it. The objectives go beside an `{{t_illustration}}` of what
+    the learner will be able to do (its placeholder right before the sentence that introduces them, with
+    `{{t_layout_field}}: {{t_layout_beside}}`: the sentence ending in a colon and its list go beside it). The objectives are written as the learner reads them,
     without their ids ("Break a project down into small tasks", never "U6.1 — Break a project down…"): the ids go only in
     the objective tags and the objective key of the questions (`coursekit verify` fails otherwise). With *activation* in the cycle, two or three sentences that connect with what
     the learner already does or with the previous unit. It does not grow for that: the activation takes the place of the
@@ -161,7 +165,12 @@ final summary under "Design out of date" so that a person decides.
   Mix them: a unit that only carries infographics and diagrams reads as a manual. Every unit carries at least
   {{photos_per_unit}} photograph(s) or capture(s) (`{{t_image}}`), and no more than {{visual_mix_max_pct}} of its visuals
   are infographics or diagrams. A content section carries one visual for about every {{visual_per_words}} words of its own,
-  each next to the paragraph it supports. The introduction and the summary always carry one; a content section left without
+  each next to the paragraph it supports. **Photographs through the text**: about one photograph or capture for every
+  {{photo_per_words}} words of the content sections of the unit, each where the text describes the situation it shows:
+  sometimes it opens a section (the situation the section answers), sometimes it goes in the middle (the case being
+  explained) and sometimes at the end (the result, the work done). Never one opening every section as a formula
+  (`coursekit verify` warns when they all do), and never a photograph only to reach the number: it shows what the paragraph
+  next to it says. The introduction and the summary always carry one; a content section left without
   any says why, where it would have gone: `<!-- {{t_no_visual}}: reason -->`, and only when no picture would help (never
   "the interactive already lays it out": the interactive is not an image). Interactives do not count. Its description names
   the idea of its paragraph, so the media agent can make it. `coursekit verify` warns of what falls short (the visual
@@ -225,11 +234,16 @@ The learner's working memory is small: the text spends it on understanding, not 
   a list or a table (a blank line does not break it; `coursekit verify` warns). Split by ideas: a `###` heading that names
   the next idea, a directive that orders the content (a process → carousel, alternatives → tabs). Never a list or a highlight
   put there only to break the text.
-- **One idea per paragraph**, and the paragraph starts with it.
+- **One idea per paragraph**, and the paragraph starts with it: at most {{paragraph_max_words}} words (`coursekit verify` warns).
+  A paragraph that grows past it is two ideas: split it where the idea changes.
 - **Signals:** headings say the idea, not the topic ("A long password resists more than a complex one", not "Length").
   The key term in bold the first time it is defined. Before a procedure or an explanation with parts, one sentence says how
   many and which.
-- **The concrete first:** the case or the example, then the principle that explains it.
+- **The concrete first:** the case or the example, then the principle that explains it. An example is a situation, never an
+  abstract sentence: **a person** of the audience (with a name or a role), **a fact** (a figure, a date, a file, what they
+  did) and **its consequence** (what happened next, what it cost, what it saved). "Marta, in accounts, uses the password of
+  her email in the suppliers' portal; when the portal leaks, someone gets into her email that afternoon", not "reusing
+  passwords is risky".
 - **One term for each thing:** the same name in the whole unit (no synonyms for style), the one of the glossary and of the
   interface.
 - **Steps:** a process or procedure always goes as `:::carousel`, one slide per step (`#### <step>`), one action per step;

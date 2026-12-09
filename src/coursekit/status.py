@@ -17,6 +17,22 @@ NEXT_STEP = {
 }
 
 
+def research_provider() -> str | None:
+    """The search provider of `coursekit research` configured in the .env (exa, tavily...), or None: the agents then use their own
+    search. Declared without its key counts as none."""
+    from coursekit import research
+
+    try:
+        return research.provider()[0]
+    except (research.NoProvider, research.ResearchError):
+        return None
+
+
+def research_line() -> str:
+    name = research_provider()
+    return t("status", "research_line", name=name) if name else t("status", "research_none")
+
+
 def overview(project: Project) -> str:
     rows = []
     for folder in project.iter_courses():
@@ -30,7 +46,7 @@ def overview(project: Project) -> str:
             rows.append(t("status", "overview_row_signed", by=approval["by"].split(" <")[0], date=approval["at"][:10], **row))
         else:
             rows.append(t("status", "overview_row", **row))
-    return "\n".join(rows) if rows else t("status", "no_courses")
+    return "\n".join([*rows, research_line()] if rows else [t("status", "no_courses"), research_line()])
 
 
 def overview_data(project: Project) -> list[dict]:
@@ -76,6 +92,7 @@ def detail_data(course: dict) -> dict:
         "client_review": (course.get("client_review") or [None])[-1],
         "next_step": t("status", key, code=course["code"]) if key else None,
         "captures_needed": captures_needed(course),
+        "research_provider": research_provider(),
     }
 
 
@@ -116,6 +133,7 @@ def detail(course: dict) -> str:
     captures = captures_needed(course)
     if captures:
         lines.append(t("status", "captures_line", count=captures, code=course["code"]))
+    lines.append(research_line())
     return "\n".join(lines)
 
 

@@ -84,6 +84,9 @@ def test_a_job_aid_is_printed_with_the_template_and_downloaded(course, printed, 
     assert main(["media", "set", "PWD", job, "--status", "uploaded", "--file", pdf.name, "--asset-path", "c/aid.pdf",
                  "--force"]) == 0
     assert asset(course)["size"] == len(b"%PDF-1.7 fake")
+    capsys.readouterr()
+    assert main(["media", "plan", "PWD"]) == 0
+    assert f"{job}:" not in capsys.readouterr().out  # its PDF is the download: no file is missing
     assert main(["assemble", "plan", "PWD", "--unit", "1"]) == 0
     plan = json.loads((course / "assembly" / "unit-01.plan.json").read_text(encoding="utf-8"))
     brick = next(b for lesson in plan["lessons"] for b in lesson["bricks"] if b["meta"].get("placeholder") == "job_aid")
@@ -139,3 +142,14 @@ def test_the_style_of_the_job_aids_is_their_own_and_takes_only_fonts_of_the_bran
     assert "--ja-title-color: var(--color-accent-ink);" in page and "--ja-heading-family:" not in page
     assert "--ja-heading-transform: uppercase;" in page and "--ja-rule: 0pt;" in page and "--ja-radius: 3pt;" in page
     assert "margin: 12mm; }" in page
+
+
+def test_a_first_heading_that_repeats_the_title_is_not_printed_twice(course, printed):  # noqa: F811
+    assert jobaid.without_title("# Antes de crear una contraseña\n\n- [ ] Uno", "Antes de crear una contraseña") == "- [ ] Uno"
+    assert jobaid.without_title("**Antes de crear una contraseña:**\n\nTexto", "Antes de crear una contraseña") == "Texto"
+    assert jobaid.without_title("## Comprueba\n\nTexto", "Antes de crear una contraseña") == "## Comprueba\n\nTexto"
+    add_job_aid(course, JOB_AID.replace("> ## Comprueba", "> # Antes de crear una contraseña\n>\n> ## Comprueba"))
+    assert main(["media", "extract", "PWD"]) == 0
+    assert main(["media", "render", "PWD", asset(course)["id"]]) == 0
+    body = printed[-1].split("<h1>Antes de crear una contraseña</h1>", 1)[1]  # the title at the top of the page, once
+    assert "Antes de crear una contraseña" not in body and "Comprueba" in body

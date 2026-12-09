@@ -132,6 +132,26 @@ def is_line_art(svg: str) -> bool:
     return all(max(_rgb(c)) - min(_rgb(c)) <= 24 for c in set(HEX.findall(svg)))
 
 
+def recolour_raster(body: bytes, ink: str, paper: str = "#FFFFFF") -> bytes:
+    """An illustration drawn in black (or greys) on white, as a picture (PNG, JPEG, WebP), in the colours of the brand: each
+    pixel goes from the paper (white) to the ink (black) by its darkness, so the edges stay smooth; its transparency is kept.
+    Always a PNG."""
+    import io
+
+    from PIL import Image, ImageOps
+
+    with Image.open(io.BytesIO(body)) as img:
+        img.load()
+        alpha = img.getchannel("A") if "A" in img.getbands() else None
+        grey = img.convert("L")
+    out = ImageOps.colorize(grey, black=_rgb(ink), white=_rgb(paper)).convert("RGBA" if alpha else "RGB")
+    if alpha is not None:
+        out.putalpha(alpha)
+    buffer = io.BytesIO()
+    out.save(buffer, "PNG", optimize=True)
+    return buffer.getvalue()
+
+
 def recolour(svg: str, ink: str, paper: str = "#FFFFFF") -> str:
     """A line illustration in the colours of the brand: every dark colour becomes the ink and every light one the paper, and
     what declares no colour (which SVG draws black) inherits the ink."""

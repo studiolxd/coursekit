@@ -186,7 +186,9 @@ def cmd_media(args: argparse.Namespace) -> int:
         return 2
     course = coursemod.load(project, args.code)
     if args.action == "extract":
-        counts = mediamod.extract(course)
+        counts, moved = mediamod.extract(course)
+        for old, new in moved.items():
+            print(t("commands", "media_moved", old=old, new=new))
         print(t("commands", "media_manifest", total=sum(counts.values()), detail=", ".join(f"{k} {v}" for k, v in counts.items())))
         return 0
     if args.action == "plan":
@@ -249,6 +251,16 @@ def cmd_media(args: argparse.Namespace) -> int:
                 print("\n".join(mediamod.stock_photos(course, args.id, find=args.find, take=args.take)))
             else:
                 print("\n".join(mediamod.stock(course, args.id, find=args.find, take=args.take, color=args.color)))
+        except mediamod.MediaError as exc:
+            print(t("commands", "error_line", text=exc), file=sys.stderr)
+            return 1
+        return 0
+    if args.action == "recolour":
+        if not args.id:
+            print(t("commands", "media_recolour_needs_id"), file=sys.stderr)
+            return 2
+        try:
+            print("\n".join(mediamod.recolour(course, args.id, color=args.color)))
         except mediamod.MediaError as exc:
             print(t("commands", "error_line", text=exc), file=sys.stderr)
             return 1

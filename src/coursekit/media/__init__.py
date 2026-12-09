@@ -6,11 +6,13 @@
     coursekit media set CODE ID …    update an asset (used by the media agent while producing)
 
 Asset ids are U<unit>-S<section>-M<k> (k-th placeholder of the section), the same ids
-`coursekit assemble` uses to swap a placeholder for its produced media.
+`coursekit assemble` uses to swap a placeholder for its produced media. A placeholder added or removed before others shifts
+their ids: `extract` follows each resource by its type and title and moves its record and its files to the new id.
 """
 
 from __future__ import annotations
 
+import io
 import os
 import re
 import shutil
@@ -396,9 +398,127 @@ def editing_manifest(course_dir: Path) -> Iterator[Any]:
         raise MediaError(t("media", "manifest_locked", path=(course_dir / "media" / "manifest.yaml").as_posix())) from None
 
 
-def extract(course: dict) -> dict[str, int]:
+def extract(course: dict) -> tuple[dict[str, int], dict[str, str]]:
+    """Syncs the manifest with the content: the assets by status, and the resources that changed id because a placeholder
+    was added or removed before them in their section (old id -> new id)."""
     with editing_manifest(course["_dir"]) as data:
-        return _extract(course, data)
+        moved = _follow_moves(course, data, scan(course))
+        return _extract(course, data), moved
+
+
+POSITIONAL_ID = re.compile(r"^U\d+-S\d+-M\d+$")
+
+
+def _resource_key(asset: dict) -> tuple:
+    return (asset.get("unit"), asset.get("type"), str(asset.get("title") or "").strip().casefold())
+
+
+def _follow_moves(course: dict, data: dict, found: list[dict]) -> dict[str, str]:
+    """The id of a placeholder is its place in its section: a placeholder added before others shifts their ids. A resource
+    whose type and title are those of one resource of the manifest that had another id is the same resource, moved: its record
+    and its files (named by its id) take the new id, so that nothing stays with the resource that now has the old place. A
+    resource of the manifest whose place a moved one takes, and that is no longer in the content, stays as an orphan under an id
+    of its own (`orphaned-<id>`)."""
+    records = [a for a in data["assets"] if POSITIONAL_ID.match(str(a.get("id") or ""))]
+    by_id = {a["id"]: a for a in records}
+    found = [a for a in found if POSITIONAL_ID.match(a["id"])]
+
+    def unique(items: list[dict]) -> dict[tuple, dict]:
+        counts: dict[tuple, int] = {}
+        for a in items:
+            counts[_resource_key(a)] = counts.get(_resource_key(a), 0) + 1
+        return {_resource_key(a): a for a in items if counts[_resource_key(a)] == 1 and _resource_key(a)[2]}
+
+    in_place = {a["id"] for a in found if a["id"] in by_id and _resource_key(by_id[a["id"]]) == _resource_key(a)}
+    old_by_key = unique([a for a in records if a["id"] not in in_place])
+    new_by_key = unique(found)
+    moves: dict[str, str] = {}
+    for asset in found:
+        old = old_by_key.get(_resource_key(asset))
+        if asset["id"] not in in_place and old is not None and old["id"] != asset["id"] and _resource_key(asset) in new_by_key:
+            moves[old["id"]] = asset["id"]
+    if not moves:
+        return {}
+    ids = {str(a.get("id")) for a in data["assets"]}
+    still_there = {a["id"] for a in found}
+    renames = dict(moves)
+    for record in records:  # what had the place of a moved resource and moves nowhere: an orphan with an id of its own
+        if record["id"] in moves.values() and record["id"] not in moves:
+            orphan, n = f"orphaned-{record['id']}", 1
+            while orphan in ids:
+                n += 1
+                orphan = f"orphaned-{record['id']}-{n}"
+            ids.add(orphan)
+            renames[record["id"]] = orphan
+    # the PDF of a job aid is named by its id in lower case (media/u1-s3-m1.pdf): those names move too
+    names = {**renames, **{old.lower(): new.lower() for old, new in renames.items()}}
+    _rename_files(course, names)
+    for record in data["assets"]:
+        if record.get("id") in renames:
+            new_id = renames[record["id"]]
+            for key, value in list(record.items()):
+                record[key] = _with_new_ids(value, names)
+            record["id"] = new_id
+            if new_id not in still_there:
+                record["status"] = "orphaned"
+    return moves
+
+
+def _id_pattern(moves: dict[str, str]) -> re.Pattern:
+    return re.compile(r"(?<![\w-])(" + "|".join(re.escape(old) for old in sorted(moves, key=len, reverse=True)) + r")(?![\w])")
+
+
+def _with_new_ids(value: Any, moves: dict[str, str]) -> Any:
+    """The paths of a record (`media/files/<id>.png`...) with the new ids; the paths of the platform are left as they are."""
+    if isinstance(value, str):
+        return _id_pattern(moves).sub(lambda m: moves[m.group(1)], value) if value.startswith("media/") else value
+    if isinstance(value, list):
+        for i, item in enumerate(value):
+            value[i] = _with_new_ids(item, moves)
+    elif isinstance(value, dict):
+        for key in list(value):
+            value[key] = _with_new_ids(value[key], moves)
+    return value
+
+
+TEXT_SUFFIXES = (".md", ".yaml", ".yml", ".json", ".txt", ".vtt", ".srt", ".svg", ".tape")
+
+
+def _rename_files(course: dict, moves: dict[str, str]) -> None:
+    """Every file of the course media (and of the raw captures of the course) named by a moved id, renamed to the new one, in
+    two steps so that a chain of moves (M1 -> M2, M2 -> M3) never overwrites a file; the text files have their ids changed."""
+    folders = [course["_dir"] / "media"]
+    try:
+        from coursekit import capture
+
+        folders.append(capture.base_dir(course["_project"]) / "raw" / course["code"])
+    except Exception:  # noqa: BLE001 — the raw captures are optional: without them there is nothing to rename there
+        pass
+    name_re = re.compile(r"^(" + "|".join(re.escape(old) for old in sorted(moves, key=len, reverse=True)) + r")([.-].*)$")
+    pattern = _id_pattern(moves)
+    planned: list[tuple[Path, Path, Path]] = []
+    for folder in folders:
+        if not folder.is_dir():
+            continue
+        for path in sorted(folder.rglob("*")):
+            m = name_re.match(path.name)
+            if path.is_file() and m:
+                target = path.with_name(moves[m.group(1)] + m.group(2))
+                planned.append((path, path.with_name(path.name + ".ck-moving"), target))
+    for path, step, _ in planned:
+        path.rename(step)
+    for _, step, target in planned:
+        if target.exists():  # a file that belongs to no resource of the manifest: set aside, never overwritten
+            target.rename(target.with_name(f"orphaned-{target.name}"))
+        step.rename(target)
+        if target.suffix.lower() in TEXT_SUFFIXES:
+            try:
+                text = target.read_text(encoding="utf-8")
+            except UnicodeDecodeError:
+                continue
+            changed = pattern.sub(lambda m: moves[m.group(1)], text)
+            if changed != text:
+                target.write_text(changed, encoding="utf-8")
 
 
 def _extract(course: dict, data: dict) -> dict[str, int]:
@@ -480,6 +600,8 @@ def missing_downloads(asset: dict) -> list[str]:
     """Why a produced asset still lacks the downloadable file its specs ask for."""
     if asset.get("status") in (None, "pending", "scripted", "orphaned"):
         return []
+    if asset.get("type") == JOB_AID:  # its PDF is the resource itself (`media render`), the download the learner gets
+        return []
     if not DOWNLOAD_HINT.search(f"{asset.get('specs') or ''} {asset.get('how') or ''}"):
         return []
     downloads = asset.get("downloads") or []
@@ -526,6 +648,7 @@ def plan(course: dict) -> tuple[list[str], list[str]]:
     root = course["_project"].root if course.get("_project") else None
     _, _, data = load_manifest(course["_dir"])
     warnings = [f"{a['id']}: {p}" for a in data["assets"] for p in missing_downloads(a)]
+    warnings += [w for a in data["assets"] if a.get("status") != "orphaned" and (w := long_alt_text(course, a))]
     if course.get("_project"):
         warnings += [t("media", "missing_unit_upload", asset=a["id"], units=", ".join(str(n) for n in units), code=course["code"])
                      for a in data["assets"] if (units := missing_uploads(course, a))]
@@ -737,26 +860,56 @@ def stock_photos(course: dict, asset_id: str, find: str | None = None, take: str
     from coursekit import photos
 
     _, _, data = load_manifest(course["_dir"])
-    if not any(a["id"] == asset_id for a in data["assets"]):
+    asset = next((a for a in data["assets"] if a["id"] == asset_id), None)
+    if asset is None:
         raise MediaError(t("media", "asset_not_found", asset_id=asset_id))
     cfg = config(course=course).get("photos") or {}
     providers = [str(p) for p in cfg.get("providers") or ["pexels", "magnific"]]
+    # what its specifications ask (orientation, ratio, width): the search asks for that orientation and the photograph is fitted
+    want = photos.wanted(str(asset.get("specs") or ""), coursemod.tokens(course).get("orientation_words") or {},
+                         cfg.get("orientation"))
     try:
         if find:
-            found = photos.search(providers, find, coursemod.language(course), int(cfg.get("results") or 12),
-                                  cfg.get("orientation"), str(cfg.get("attribution") or "avoid"))
-            return [t("photos", "candidate", ref=f.ref, title=f.title or "—", author=f.author or "?", license=f.license,
-                      credit=t("photos", "credit_yes" if f.attribution else "credit_no"), preview=f.preview or f.url or "—")
-                    for f in found] or [t("photos", "none_found", term=find)]
+            found, failed = photos.search(providers, find, coursemod.language(course), int(cfg.get("results") or 12),
+                                          want.orientation, str(cfg.get("attribution") or "avoid"), want)
+            lines = [t("commands", "warning_line", text=f) for f in failed]
+            if want.orientation:
+                lines.append(t("photos", "searching_for", orientation=t("photos", f"orientation_{want.orientation}"),
+                               width=f" · ≥ {want.width} px" if want.width else ""))
+            return lines + ([t("photos", "candidate", ref=f.ref, title=f.title or "—", author=f.author or "?", license=f.license,
+                               credit=t("photos", "credit_yes" if f.attribution else "credit_no"),
+                               size=f"{f.width}×{f.height}" if f.width and f.height else "—", preview=f.preview or f.url or "—")
+                             for f in found] or [t("photos", "none_found", term=find)])
         if not take:
             raise MediaError(t("photos", "stock_needs"))
         url, source = photos.download_url(take)
         body = photos.fetch(url)
     except photos.PhotoError as exc:
         raise MediaError(str(exc)) from None
+    notes = []
+    try:
+        from PIL import Image
+
+        with Image.open(io.BytesIO(body)) as img:
+            size = img.size
+    except Exception:  # noqa: BLE001 — not an image Pillow reads: taken as it comes
+        size = None
+    if size:
+        if want.orientation and want.misfit(*size) == "orientation":
+            raise MediaError(t("photos", "wrong_orientation", ref=take, asset=asset_id, width=size[0], height=size[1],
+                               found=t("photos", f"orientation_{photos.shape(*size)}"),
+                               wanted=t("photos", f"orientation_{want.orientation}")))
+        body, before, after = photos.fit(body, want)
+        if after != before:
+            notes.append(t("photos", "fitted", before=f"{before[0]}×{before[1]}", after=f"{after[0]}×{after[1]}"))
+        if want.width and after[0] < want.width:
+            notes.append(t("photos", "too_small", width=after[0], wanted=want.width))
     suffix = ".png" if body[:8] == b"\x89PNG\r\n\x1a\n" else ".webp" if body[8:12] == b"WEBP" else ".jpg"
     out = course["_dir"] / "media" / "files" / f"{asset_id}{suffix}"
     out.parent.mkdir(parents=True, exist_ok=True)
+    for other in out.parent.glob(f"{asset_id}.*"):  # a photograph taken before in another format
+        if other.suffix.lower() in (".jpg", ".jpeg", ".png", ".webp") and other != out:
+            other.unlink()
     out.write_bytes(body)
     with editing_manifest(course["_dir"]) as fresh:
         saved = next((a for a in fresh["assets"] if a["id"] == asset_id), None)
@@ -766,7 +919,84 @@ def stock_photos(course: dict, asset_id: str, find: str | None = None, take: str
                      source={k: source[k] for k in ("provider", "id", "title", "author", "author_url", "url", "license",
                                                     "attribution")})
     return [t("photos", "taken", asset=asset_id, path=f"media/files/{out.name}", ref=take, author=source.get("author") or "?",
-              credit=t("photos", "credit_yes" if source.get("attribution") else "credit_no"))]
+              credit=t("photos", "credit_yes" if source.get("attribution") else "credit_no"))] + notes
+
+
+RASTER = (".png", ".jpg", ".jpeg", ".webp")
+
+
+def recolour(course: dict, asset_id: str, color: str | None = None) -> list[str]:
+    """`coursekit media recolour`: an illustration drawn in black on white (generated with the references of the brand, or an
+    SVG) in the colours of the brand: its dark to the ink (`color`, a role of the tokens or a hex; by default
+    `media › stock › ink`) and its light to the paper (`media › stock › paper`). The first time, the file as it was is kept as
+    `<id>.source.<ext>`, and every recolouring starts from it, so it can be done again with another ink."""
+    from coursekit import illustrations
+
+    _, _, data = load_manifest(course["_dir"])
+    asset = next((a for a in data["assets"] if a["id"] == asset_id), None)
+    if asset is None:
+        raise MediaError(t("media", "asset_not_found", asset_id=asset_id))
+    if not asset.get("file"):
+        raise MediaError(t("media", "recolour_no_file", asset=asset_id))
+    current = course["_dir"] / str(asset["file"])
+    files = current.parent
+    source = next((p for p in sorted(files.glob(f"{asset_id}.source.*"))), None)
+    if source is None:
+        if not current.is_file():
+            raise MediaError(t("media", "recolour_no_file", asset=asset_id))
+        source = files / f"{asset_id}.source{current.suffix.lower()}"
+        shutil.copy2(current, source)
+    if source.suffix.lower() not in (*RASTER, ".svg"):
+        raise MediaError(t("media", "recolour_format", asset=asset_id, suffix=source.suffix))
+    cfg = config(course=course).get("stock") or {}
+    try:
+        colors = thememod.load(course["_project"], course).get("color") or {}
+    except thememod.ThemeError as exc:
+        raise MediaError(str(exc)) from None
+
+    def resolve(value: str, fallback: str) -> str:
+        if re.fullmatch(r"#?[0-9a-fA-F]{6}", value):
+            return "#" + value.lstrip("#")
+        if value in colors:
+            return str(colors[value])
+        raise MediaError(t("media", "recolour_bad_color", value=value, roles=", ".join(sorted(colors)) or fallback))
+
+    ink = resolve(str(color or cfg.get("ink") or "text"), "#000000")
+    paper = resolve(str(cfg.get("paper") or "background"), "#FFFFFF")
+    notes = []
+    if source.suffix.lower() == ".svg":
+        svg = source.read_text(encoding="utf-8")
+        if not illustrations.is_line_art(svg):
+            notes.append(t("commands", "warning_line", text=t("media", "recolour_not_line_art", asset=asset_id)))
+        out = files / f"{asset_id}.svg"
+        out.write_text(illustrations.recolour(svg, ink, paper), encoding="utf-8", newline="\n")
+    else:
+        body = source.read_bytes()
+        if _colourful(body):
+            notes.append(t("commands", "warning_line", text=t("media", "recolour_not_line_art", asset=asset_id)))
+        out = files / f"{asset_id}.png"
+        out.write_bytes(illustrations.recolour_raster(body, ink, paper))
+    if current != out and current.is_file() and current != source:
+        current.unlink()
+    with editing_manifest(course["_dir"]) as fresh:
+        saved = next((a for a in fresh["assets"] if a["id"] == asset_id), None)
+        if saved is None:
+            raise MediaError(t("media", "asset_not_found", asset_id=asset_id))
+        saved["file"] = f"media/files/{out.name}"
+        saved["recoloured"] = {"ink": ink, "paper": paper}
+    return [t("media", "recoloured", asset=asset_id, path=f"media/files/{out.name}", ink=ink, paper=paper,
+              source=f"media/files/{source.name}")] + notes
+
+
+def _colourful(body: bytes) -> bool:
+    """Whether a picture has colour of its own (not only black, greys and white): recolouring it would flatten its hues."""
+    from PIL import Image
+
+    with Image.open(io.BytesIO(body)) as img:
+        hsv = img.convert("RGB").resize((64, 64)).convert("HSV")
+    _, sat, val = hsv.split()
+    saturation = [s for s, v in zip(sat.tobytes(), val.tobytes(), strict=True) if v > 40]
+    return bool(saturation) and sum(1 for s in saturation if s > 60) / len(saturation) > 0.05
 
 
 def icons(course: dict, find: str | None = None, base: bool = False, take: str | None = None) -> list[str]:
@@ -1132,4 +1362,15 @@ def _set_asset(course: dict, data: dict, asset_id: str, **values: Any) -> str:
         asset["downloads"] = downloads
     elif values.get("download_title") or values.get("download_asset_path"):
         raise MediaError(t("media", "download_needs_file"))
-    return f"{asset_id}: {asset.get('status')}"
+    long_alt = long_alt_text(course, asset)
+    return f"{asset_id}: {asset.get('status')}" + (f"\n{t('commands', 'warning_line', text=long_alt)}" if long_alt else "")
+
+
+def long_alt_text(course: dict, asset: dict) -> str | None:
+    """A warning when the alternative text of a resource is longer than `media › checks › alt_max_chars`: a screen reader
+    reads it in one go, and the accessibility audit of creator flags it. What does not fit goes in its caption."""
+    limit = int((config(course=course).get("checks") or {}).get("alt_max_chars") or 0)
+    alt = str(asset.get("alt") or "")
+    if limit and len(alt) > limit:
+        return t("media", "alt_too_long", asset=asset["id"], chars=len(alt), limit=limit)
+    return None

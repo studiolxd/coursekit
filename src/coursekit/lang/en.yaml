@@ -248,6 +248,9 @@ player:
 # first names and last names that help to find a person's name in a capture (the lists of every language are used to find
 # them). First names go apart for women and men, so the invented name keeps the gender of the real one.
 no_visual: NO IMAGE                  # <!-- NO IMAGE: reason -->: a section left without a visual resource, and why
+# The words of the specifications of a photograph that say its orientation (`coursekit media stock --photos` searches and
+# takes only photographs of that orientation; a size such as 1600 × 1067 or a ratio such as 3:2 says it too)
+orientation_words: {landscape: [landscape, horizontal], portrait: [portrait, vertical], square: [square]}
 # The provisional image of a visual resource still to produce (`coursekit media provisional`): what it says, by what is missing
 photo_credit: "Photo: {author} ({provider})"           # the credit of a photograph whose licence asks for it, in its caption
 interface_words: [capture, captures, screenshot, screenshots, recording, recordings, screen, screens, interface, tutorial]  # what a placeholder says when it shows a real interface (coursekit capture plan)
@@ -295,3 +298,27 @@ inclusive:
     layman: non-specialist
     laymen: non-specialists
   marks: '(?<![\w/])(?:he/she|she/he|his/her|her/his|him/her|her/him|s/he|\(s\)he)(?![\w/])'
+
+# Ableist language and metaphors of the body (`rules › ableist_language: warn`): expressions that use a disability or a part of the
+# body as a metaphor, or that name disabled people badly, with an alternative. `coursekit verify` warns of them (any case, whole
+# words); the writing avoids them.
+ableist:
+  blindly: without checking
+  turn a blind eye: ignore
+  fall on deaf ears: be ignored
+  on the right foot: with a good start
+  on the wrong foot: with a bad start
+  give a hand: help
+  lend a hand: help
+  as you can see: as shown
+  crippled: severely affected
+  crippling: severe
+  lame: weak
+  crazy: surprising, excessive
+  insane: surprising, excessive
+  sanity check: quick check
+  tone-deaf: insensitive
+  handicapped: disabled person
+  wheelchair-bound: wheelchair user
+  confined to a wheelchair: uses a wheelchair
+  suffers from a disability: has a disability

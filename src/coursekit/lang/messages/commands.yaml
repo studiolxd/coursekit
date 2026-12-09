@@ -96,8 +96,10 @@ directives_ok:
 # media, voice, tts, subtitles, delivery, publish, catalog, theme
 action_needs_course: {es: "coursekit: esta acción necesita un código de curso", en: "coursekit: this action needs a course code"}
 media_manifest: {es: "manifest: {total} recursos ({detail})", en: "manifest: {total} assets ({detail})"}
+media_moved: {es: "{old} → {new}: el recurso cambió de sitio en su apartado y se lleva su registro y sus ficheros", en: "{old} → {new}: the resource changed place in its section and takes its record and its files along"}
 media_nothing: {es: "nada que producir", en: "nothing to produce"}
 media_set_needs_id: {es: "coursekit: set necesita el id de un recurso", en: "coursekit: set needs an asset id"}
+media_recolour_needs_id: {es: "coursekit: recolour necesita el id de un recurso", en: "coursekit: recolour needs an asset id"}
 voice_set_needs: {es: "coursekit: voice set necesita PROVIDER (con CODE, la voz de ese curso; sin él, la del proyecto; --character, solo con CODE)", en: "coursekit: voice set needs PROVIDER (with CODE, the voice of that course; without it, the project's; --character only with CODE)"}
 help_voice_code: {es: "código del curso; sin él, la voz del proyecto, que heredan los cursos que no fijan la suya", en: "code of the course; without it, the voice of the project, which every course without its own inherits"}
 voice_warning: {es: "aviso: {warning}", en: "warning: {warning}"}
@@ -442,7 +444,7 @@ catalog_unchanged: {es: "{path} sin cambios ({courses} cursos, {units} unidades)
 help_media_find: {es: "stock: busca en las fuentes de ilustraciones de la marca (en inglés), o fotografías con --photos", en: "stock: search the illustration sources of the brand (in English), or photographs with --photos"}
 help_media_take: {es: "stock: toma esta ilustración (su id) como el SVG del recurso, recoloreada a la marca; con --photos, esta fotografía (proveedor:id)", en: "stock: take this illustration (its id) as the SVG of the asset, recoloured to the brand; with --photos, this photograph (provider:id)"}
 help_media_photos: {es: "stock: busca y toma fotografías con licencia (Pexels, Magnific) en lugar de ilustraciones de la marca", en: "stock: search and take licensed photographs (Pexels, Magnific) instead of illustrations of the brand"}
-help_media_color: {es: "stock: filtra por color (por defecto media › stock › color: black, las versiones de línea)", en: "stock: filter by colour (default media › stock › color: black, the line versions)"}
+help_media_color: {es: "stock: filtra por color (por defecto media › stock › color: black, las versiones de línea); recolour: la tinta, un rol de los tokens o un hex (por defecto media › stock › ink)", en: "stock: filter by colour (default media › stock › color: black, the line versions); recolour: the ink, a role of the tokens or a hex (default media › stock › ink)"}
 help_media_serve: {es: "gallery: la galería en el navegador, que se actualiza sola al cambiar el curso (servidor local hasta Ctrl+C)", en: "gallery: the gallery in the browser, which updates by itself when the course changes (a local server until Ctrl+C)"}
 help_media_port: {es: "puerto de la galería de recursos (por defecto 8767; si está ocupado, otro libre)", en: "port of the resource gallery (default 8767; if it is taken, a free one)"}
 help_media_no_open: {es: "no abrir el navegador", en: "do not open the browser"}

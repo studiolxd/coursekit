@@ -67,3 +67,5 @@ assessment_separate: {es: "aparte", en: "apart"}
 assessment_package: {es: " · paquete de evaluación: unidad {n}", en: " · package of the tests: unit {n}"}
 assessment_bank: {es: " · contenido del banco en creator: unidad {n}", en: " · bank content in creator: unit {n}"}
 captures_line: {es: "capturas: {count} recurso(s) esperan una captura de una aplicación real y no hay permiso para capturar; antes del paso multimedia: coursekit capture plan {code}", en: "captures: {count} resource(s) wait for a capture of a real application and there is no permission to capture; before the media step: coursekit capture plan {code}"}
+research_line: {es: "búsqueda web: {name} (coursekit research busca las fuentes oficiales desde el diseño)", en: "web search: {name} (coursekit research finds the official sources from the design on)"}
+research_none: {es: "búsqueda web: sin proveedor en el .env (los agentes usan su propia búsqueda; RESEARCH_PROVIDER y su clave la activan)", en: "web search: no provider in the .env (the agents use their own search; RESEARCH_PROVIDER and its key turn it on)"}

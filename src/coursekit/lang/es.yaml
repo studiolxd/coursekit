@@ -248,6 +248,9 @@ player:
 # y los nombres y apellidos que ayudan a encontrar el nombre de una persona en una captura (se usan las listas de todos los
 # idiomas para encontrarlos). Los nombres van aparte para mujeres y hombres, para que el inventado conserve el género del real.
 no_visual: SIN IMAGEN                # <!-- SIN IMAGEN: motivo -->: un apartado que se queda sin recurso visual, y por qué
+# The words of the specifications of a photograph that say its orientation (`coursekit media stock --photos` searches and
+# takes only photographs of that orientation; a size such as 1600 × 1067 or a ratio such as 3:2 says it too)
+orientation_words: {landscape: [horizontal, apaisada, apaisado], portrait: [vertical], square: [cuadrada, cuadrado]}
 # The provisional image of a visual resource still to produce (`coursekit media provisional`): what it says, by what is missing
 photo_credit: "Foto: {author} ({provider})"           # the credit of a photograph whose licence asks for it, in its caption
 interface_words: [captura, capturas, grabación, grabaciones, pantalla, pantallas, interfaz, tutorial]  # what a placeholder says when it shows a real interface (coursekit capture plan)
@@ -298,3 +301,33 @@ inclusive:
     destinatarios: las personas destinatarias
     los niños: la infancia
   marks: '(?<![\w/])(?:el/la|la/el|los/las|las/los|[^\W\d_]{2,}/(?:a|as|o|os)|[^\W\d_]+@[^\W\d_]*)(?![\w/])'
+
+# Lenguaje capacitista y metáforas del cuerpo (`rules › ableist_language: warn`): expresiones que usan una discapacidad o una parte
+# del cuerpo como metáfora, o que nombran mal a las personas con discapacidad, con una alternativa. `coursekit verify` avisa de
+# ellas (sin distinguir mayúsculas, como palabras enteras); la redacción las evita.
+ableist:
+  a ciegas: sin información, sin comprobarlo
+  palos de ciego: probar sin método
+  hacer la vista gorda: pasar por alto
+  hacer oídos sordos: no hacer caso
+  diálogo de sordos: conversación sin entendimiento
+  con buen pie: con buen comienzo
+  con mal pie: con mal comienzo
+  con el pie izquierdo: con mal comienzo
+  echar una mano: ayudar
+  como puedes ver: como muestra
+  está cojo: está incompleto
+  está coja: está incompleta
+  queda cojo: queda incompleto
+  queda coja: queda incompleta
+  es una locura: es excesivo
+  minusválido: persona con discapacidad
+  minusválida: persona con discapacidad
+  minusválidos: personas con discapacidad
+  discapacitado: persona con discapacidad
+  discapacitada: persona con discapacidad
+  discapacitados: personas con discapacidad
+  sufre una discapacidad: tiene una discapacidad
+  padece una discapacidad: tiene una discapacidad
+  confinado a una silla de ruedas: usa silla de ruedas
+  postrado en una silla de ruedas: usa silla de ruedas

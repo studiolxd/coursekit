@@ -72,9 +72,10 @@ def prose(lines: list[str]) -> list[str]:
     return [re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", re.sub(r"[*_`]", "", block)) for block in blocks]
 
 
-def stretches(lines: list[str]) -> list[str]:
+def stretches(lines: list[str], paragraphs: bool = False) -> list[str]:
     """The runs of prose the learner reads without a break, one string each: paragraphs one after another (a blank line does
-    not break them) until a heading, a directive, a medium or a highlight (`>`), a list, a table, an image or code."""
+    not break them) until a heading, a directive, a medium or a highlight (`>`), a list, a table, an image or code. With
+    `paragraphs`, each paragraph of running prose on its own (a blank line breaks it too)."""
     text = COMMENT_RE.sub(lambda m: "\n" * m.group(0).count("\n"), "\n".join(lines))
     runs: list[str] = []
     current: list[str] = []
@@ -103,6 +104,8 @@ def stretches(lines: list[str]) -> list[str]:
             flush()
             continue
         if not line:
+            if paragraphs:
+                flush()
             continue
         if depth or line.startswith(("#", ">", "|", "*[", "![", ":::")) or re.match(r"^(?:[-*+]|\d+[.)])\s+", line):
             flush()

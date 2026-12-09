@@ -255,7 +255,10 @@ credits.
       the concept with `--take <resource id>` (it comes recoloured to the ink and the paper of the brand, and the manifest
       records where it comes from) and add by hand only what the script asks for (the accent on one element, for example).
       A colour version is refused: take the line version of the same concept. When nothing fits, combine elements of
-      several or generate it in the same style, with the previews of `theme/branding/style/` as reference;
+      several or generate it in the same style, with the previews of `theme/branding/style/` as reference. When the guide
+      draws the illustrations in the colours of the brand from line work, generate it in black on white with those
+      references and run `coursekit media recolour <CODE> <id>` (the ink and the paper of the brand; `--color` for another
+      ink of the guide): never recolour it by hand;
     - a **scene** (a simulation, a story) has characters who look the same in every image: generate it with the configured
       provider in the style of the guide, or draw it as SVG without a generator. When the brand has reference scenes
       (`theme/branding/style/scenes/` or the course's), follow the method of 3.1: a model sheet per character, the closest
@@ -355,7 +358,9 @@ missing, and tell the person in your report that they can see them all with `cou
 
 Produced files go to `media/files/<id>.<ext>` and become `produced`
 (`coursekit media set <CODE> <id> --status produced --recipe <option> --file media/files/… --alt "…"`).
-Alt text is mandatory for images and captions for every video, except a decorative image or illustration (one that
+Alt text is mandatory for images and captions for every video, at most {{alt_max_chars}} characters (a screen reader reads
+it in one go; `media set`, `media plan` and `verify` warn of a longer one): the essential of what the image says, the rest
+in its caption. Except a decorative image or illustration (one that
 sets the scene and gives no information the text does not give): record it with `--decorative` instead of `--alt`; the
 assembly sends it with an empty alt text and no caption, so screen readers skip it. Diagrams, infographics, captures, the
 image of a labelled graphic, portraits and the images of the simulations are never decorative.

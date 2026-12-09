@@ -152,3 +152,9 @@ report_unit: {es: "Unidad {n} — {title}: {seen}/{sections} apartados se ven", 
 report_type: {es: "  {type}: {done} producido(s), {pending} por producir, {planned} en el plan visual", en: "  {type}: {done} produced, {pending} to produce, {planned} in the visual plan"}
 report_no_visuals: {es: "  ningún recurso visual", en: "  no visual resource"}
 report_provisional: {es: "  con imagen provisional: {ids}", en: "  with a provisional image: {ids}"}
+alt_too_long: {es: "{asset}: el texto alternativo tiene {chars} caracteres (más de {limit}): un lector de pantalla lo lee de una vez; deja en él lo esencial y pasa el resto al pie", en: "{asset}: the alternative text has {chars} characters (more than {limit}): a screen reader reads it in one go; keep the essential in it and move the rest to the caption"}
+recolour_no_file: {es: "{asset} no tiene fichero que recolorear: genéralo antes (en negro sobre blanco) y regístralo con coursekit media set --file", en: "{asset} has no file to recolour: generate it first (in black on white) and record it with coursekit media set --file"}
+recolour_format: {es: "{asset}: solo se recolorean SVG, PNG, JPEG y WebP, no {suffix}", en: "{asset}: only SVG, PNG, JPEG and WebP are recoloured, not {suffix}"}
+recolour_bad_color: {es: "«{value}» no es un hex (#1f4e79) ni un rol de los tokens: {roles}", en: "“{value}” is neither a hex (#1f4e79) nor a role of the tokens: {roles}"}
+recolour_not_line_art: {es: "{asset} tiene color propio: recolorearlo aplana sus tonos; genéralo en negro sobre blanco y vuelve a recolorearlo", en: "{asset} has colour of its own: recolouring it flattens its hues; generate it in black on white and recolour it again"}
+recoloured: {es: "{asset}: {path} en tinta {ink} sobre {paper} (el original queda en {source}; se recolorea siempre desde él)", en: "{asset}: {path} in ink {ink} on {paper} (the original stays in {source}; it is always recoloured from it)"}

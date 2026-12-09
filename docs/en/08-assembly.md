@@ -102,7 +102,7 @@ The html backend builds its pages from this same plan. Lesson keys are `U<unit>-
 | Code fences | `CODE` (the language if known, otherwise automatic) |
 | Plain blockquote `> …` | `HIGHLIGHT` |
 | `:::name` directive | The brick of the registry (table in [06-content.md](06-content.md)) |
-| Image placeholder with `Layout: beside the text`, followed by a paragraph | `IMAGE_TEXT`: the image beside that paragraph, with its caption |
+| Image placeholder with `Layout: beside the text`, followed by a paragraph | `IMAGE_TEXT`: the image beside that paragraph (only that one: the paragraphs after it go below, at full width), with its caption |
 | A line `> **[Video]** <address> <caption>` of YouTube, Vimeo or a video file | `VIDEO` with `videoUrl` and its caption ([Videos of official channels](06-content.md#videos-of-official-channels)) |
 | Two or more image placeholders in a row, with nothing between them | `IMAGE_GALLERY` (up to four) or `IMAGE_CAROUSEL` (more), each image with its alt text and caption |
 | A placeholder inside a panel of `:::accordion`, `:::tabs` or `:::carousel` | The medium of that panel (`mediaType`, `imagePath` and `imageAlt`, or `videoPath`), or its provisional image; while neither exists, a line in its text |
@@ -110,6 +110,7 @@ The html backend builds its pages from this same plan. Lesson keys are `U<unit>-
 | Media placeholder not uploaded | `NOTE` titled `Media asset — <type>: <title>` (the first words are those of the course language, and the type is written as in the content, for example `Infographic`), with description and specifications |
 | Media placeholder uploaded | By type id: `image`, `infographic`, `diagram` and `animated_gif` become `IMAGE`; `video` becomes `VIDEO` (with captions and transcript if registered); `audio` becomes `AUDIO`; `simulation` and `terminal_demo` become `EMBED`; `job_aid` becomes an `ATTACHMENT` (the PDF). Plus an `ATTACHMENT` per uploaded download |
 | Objective tags, `---`, HTML comments | Not published |
+| The images of resources (`IMAGE`, `IMAGE_TEXT`, a grid or a carousel of images) | With `media › enlarge` set, `enableEnlarge` by the type of the resource: pressing it opens it enlarged only when its type is in the list; `null` leaves it to the theme ([Configuration](04-configuration.md#media-production-options)) |
 
 Only the **Instructions for the learner** and **Question bank** subsections of an activity of `assessment.md` go into its assessment lesson.
 

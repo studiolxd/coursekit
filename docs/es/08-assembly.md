@@ -102,7 +102,7 @@ El backend html construye sus páginas a partir de este mismo plan. Las claves d
 | Bloques de código | `CODE` (el lenguaje si se conoce y, si no, automático) |
 | Cita simple `> …` | `HIGHLIGHT` |
 | Directiva `:::nombre` | El brick del registro (tabla en [06-content.md](06-content.md)) |
-| Marcador de imagen con `Disposición: junto al texto`, seguido de un párrafo | `IMAGE_TEXT`: la imagen al lado de ese párrafo, con su pie |
+| Marcador de imagen con `Disposición: junto al texto`, seguido de un párrafo | `IMAGE_TEXT`: la imagen al lado de ese párrafo (solo ese: los párrafos siguientes van debajo, a todo el ancho), con su pie |
 | Una línea `> **[Vídeo]** <dirección> <pie>` de YouTube, Vimeo o un fichero de vídeo | `VIDEO` con `videoUrl` y su pie ([Vídeos de canales oficiales](06-content.md#vídeos-de-canales-oficiales)) |
 | Dos o más marcadores de imagen seguidos, sin nada entre ellos | `IMAGE_GALLERY` (hasta cuatro) o `IMAGE_CAROUSEL` (más), cada imagen con su texto alternativo y su pie |
 | Un marcador dentro de un panel de `:::accordion`, `:::tabs` o `:::carousel` | El medio de ese panel (`mediaType`, `imagePath` e `imageAlt`, o `videoPath`), o su imagen provisional; mientras no hay ninguno, una línea en su texto |
@@ -110,6 +110,7 @@ El backend html construye sus páginas a partir de este mismo plan. Las claves d
 | Recurso multimedia sin subir | `NOTE` titulada `Recurso multimedia — <tipo>: <título>` (las primeras palabras son las del idioma del curso, y el tipo se escribe como en el contenido, por ejemplo `Infografía`), con descripción y especificaciones |
 | Recurso multimedia subido | Según el id del tipo: `image`, `infographic`, `diagram` y `animated_gif` pasan a `IMAGE`; `video` pasa a `VIDEO` (con subtítulos y transcripción si están registrados); `audio` pasa a `AUDIO`; `simulation` y `terminal_demo` pasan a `EMBED`; `job_aid` pasa a un `ATTACHMENT` (el PDF). Más un `ATTACHMENT` por cada descarga subida |
 | Etiquetas de objetivo, `---`, comentarios HTML | No se publican |
+| Las imágenes de los recursos (`IMAGE`, `IMAGE_TEXT`, una rejilla o un carrusel de imágenes) | Con `media › enlarge` fijado, `enableEnlarge` según el tipo del recurso: al pulsarla se amplía solo cuando su tipo está en la lista; `null` lo deja al tema ([Configuración](04-configuration.md#media-opciones-de-producción)) |
 
 Solo los subapartados **Instrucciones para el alumnado** y **Banco de preguntas** de una actividad de `assessment.md` pasan a su lección de evaluación.
 

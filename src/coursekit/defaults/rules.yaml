@@ -28,6 +28,10 @@ inclusive_language: neutral    # none: the generic masculine where the language 
                                # split: both forms in full where the language marks gender (es: «el alumno y la alumna»), a neutral
                                #   word when there is one; no slashes. verify warns about slashes
                                # slash: both forms with a slash (es: «el/la alumno/a»); hard to read and to hear in a screen reader
+# Expressions that use a disability or a part of the body as a metaphor («a ciegas», «con buen pie», "turn a blind eye") or that
+# name disabled people badly: warn (the writing avoids them and `coursekit verify` warns, with an alternative, from the list of
+# the language: lang/<code>.yaml › ableist) | off. A project adds its own with `forbidden › terms`.
+ableist_language: warn
 
 # Review of each unit before its sign-off.
 review:
@@ -176,6 +180,8 @@ content:
   chunk_max_words: 250                 # cognitive load: the most words of prose the learner reads in a row, without a heading, a
                                        # directive, a medium, a highlight (`>`), a list or a table (a blank line does not break
                                        # it). `verify` warns, except in an imported course (0: not checked)
+  paragraph_max_words: 70              # the most words of a paragraph of running prose: one idea per paragraph, read on a screen.
+                                       # `verify` warns, except in an imported course (0: not checked)
   placeholder_types: [image, illustration, icon, video, animated_gif, infographic, diagram, simulation, terminal_demo, audio, job_aid]
   # Visual support of the sections: the resources a learner sees that carry the idea (a photo that conveys the concept, a
   # capture of the application, an illustration, a large icon, an infographic, a diagram, a video...). Interactive directives
@@ -188,11 +194,15 @@ content:
   visual_decision: true
   # How much a unit is seen, as warnings of `verify` (never errors): a content section carries one visual resource more for
   # every `visual_per_words` words of its own (0: not checked); a unit carries at least `photos_per_unit` photographs or
-  # captures of a real application (the types of `photo_types`), so that it does not rest only on what the agent draws; and
-  # when a unit has three visuals or more, no more than `visual_mix_max` of them are of the `drawn_types` (null: not checked).
+  # captures of a real application (the types of `photo_types`), so that it does not rest only on what the agent draws, and
+  # one for about every `photo_per_words` words of its content sections (0: not checked), each where the text describes the
+  # situation it shows: at the start, in the middle or at the end of a section, never all opening their sections (verify
+  # warns when three or more do); and when a unit has three visuals or more, no more than `visual_mix_max` of them are of the
+  # `drawn_types` (null: not checked).
   visual_per_words: 1500
   photo_types: [image]
   photos_per_unit: 1
+  photo_per_words: 1000
   drawn_types: [infographic, diagram]
   visual_mix_max: 0.6
   # Directives and their creator bricks: config/directives.yaml

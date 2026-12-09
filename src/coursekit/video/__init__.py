@@ -592,6 +592,13 @@ def _progress(look: dict) -> dict:
             "height": float(height) if isinstance(height, (int, float)) and not isinstance(height, bool) and height > 0 else 10}
 
 
+def _badge(look: dict) -> dict:
+    """The number of a step or of an item of a list (config/video.yaml › badge): its fill and its ink, a role or a hex."""
+    badge = look.get("badge")
+    cfg = badge if isinstance(badge, dict) else {}
+    return {"fill": str(cfg.get("fill") or "accent"), "ink": str(cfg["ink"]) if cfg.get("ink") else None}
+
+
 def _chart(look: dict) -> dict:
     """The look of the charts (config/video.yaml › chart), with what is missing or wrong left to the defaults of the package."""
     chart = look.get("chart")
@@ -614,6 +621,7 @@ def _look(course: dict) -> dict:
     opacity = veil.get("opacity")
     return {"background": str(look.get("background") or "shape"), "logo": _logo(course),
             "stress": stress if stress in STRESSES else "underline", "chart": _chart(look), "progress": _progress(look),
+            "badge": _badge(look),
             "veil": {"color": str(veil.get("color") or "background"),
                      "opacity": min(1.0, max(0.0, float(opacity))) if isinstance(opacity, (int, float)) else 0.82},
             "shapes": _numbers(look.get("shapes"), ("radius", "border"), ("shadow",)),

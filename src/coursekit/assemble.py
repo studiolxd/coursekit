@@ -798,7 +798,9 @@ def parse_blocks(lines: list[str], ctx: dict, section_key: str) -> list[dict]:
             if bricks and bricks[-1]["type"] == "TEXT" and bricks[-1]["meta"].get("merge"):
                 bricks[-1]["data"]["content"]["content"] += "\n" + html(text)
             else:
-                bricks.append({"type": "TEXT", "data": {"content": {"content": html(text)}}, "meta": {"merge": True}})
+                # the paragraph after an image beside the text goes with it alone: the next ones are text of their own
+                beside = bool(bricks) and bricks[-1]["type"] == "IMAGE" and bricks[-1]["meta"].get("layout") == "beside"
+                bricks.append({"type": "TEXT", "data": {"content": {"content": html(text)}}, "meta": {} if beside else {"merge": True}})
 
     def close_text() -> None:
         flush()
@@ -1001,6 +1003,21 @@ def fold_labelled_images(bricks: list[dict]) -> list[dict]:
 GALLERY_MAX = 4  # up to this many images in a row go as a grid; more, as a carousel of images
 
 
+def beside_text(following: list[dict]) -> list[dict]:
+    """What goes beside an image with `Layout: beside the text`: the paragraph after it, or a list (the objectives of an
+    introduction); a paragraph that introduces a list (it ends with a colon) takes its list along."""
+    first = following[0]
+    if first["type"] == "TEXT" and len(following) > 1 and following[1]["type"] == "LIST" \
+            and re.sub(r"<[^>]+>", "", first["data"]["content"]["content"]).rstrip().endswith(":"):
+        return following[:2]
+    return following[:1]
+
+
+def list_html(brick: dict) -> str:
+    tag = "ol" if brick["data"]["properties"].get("listType") == "numbered" else "ul"
+    return f"<{tag}>" + "".join(f"<li>{item['content']}</li>" for item in brick["data"]["items"]) + f"</{tag}>"
+
+
 def arrange_media(bricks: list[dict]) -> list[dict]:
     """How the images of a section are laid out: an image whose placeholder asks to go beside the text (`Layout: beside the
     text`) takes the paragraph after it (IMAGE_TEXT), and two or more images written one after the other, with nothing between
@@ -1013,16 +1030,17 @@ def arrange_media(bricks: list[dict]) -> list[dict]:
             brick["data"]["branches"] = [{**b, "bricks": arrange_media(b["bricks"])} for b in brick["data"]["branches"]]
             brick["data"]["else"] = arrange_media(brick["data"]["else"])
         if brick["type"] == "IMAGE" and brick["meta"].get("layout") == "beside" and i + 1 < len(bricks) \
-                and bricks[i + 1]["type"] == "TEXT":
+                and bricks[i + 1]["type"] in ("TEXT", "LIST"):
             props = brick["data"]["properties"]
-            content = {"content": bricks[i + 1]["data"]["content"]["content"]}
+            taken = beside_text(bricks[i + 1:])
+            content = {"content": "\n".join(list_html(b) if b["type"] == "LIST" else b["data"]["content"]["content"] for b in taken)}
             caption = (brick["data"].get("content") or {}).get("content")
             if caption:
                 content["caption"] = caption
             out.append({"type": "IMAGE_TEXT", "data": {"properties": {"imagePath": props["imagePath"],
                                                                       "imageAlt": props.get("imageAlt")}, "content": content},
                         "meta": {**brick["meta"], "images": [brick["meta"].get("placeholder_id")]}})
-            i += 2
+            i += 1 + len(taken)
             continue
         run: list[dict] = []
         while i + len(run) < len(bricks) and bricks[i + len(run)]["type"] == "IMAGE" and bricks[i + len(run)]["meta"].get("placeholder") \
@@ -1084,6 +1102,26 @@ def for_creator(bricks: list[dict], ctx: dict, key: str) -> list[dict]:
     return out
 
 
+ENLARGEABLE = ("IMAGE", "IMAGE_TEXT", "IMAGE_GALLERY", "IMAGE_CAROUSEL")
+
+
+def set_enlarge(bricks: list[dict], types: set[str], assets: dict[str, dict]) -> None:
+    """`media › enlarge`: whether pressing an image opens it enlarged (creator's `enableEnlarge`), by the type of its resource:
+    a brick of the images of resources is enlarged when the type of one of its images is in the list."""
+    for brick in bricks:
+        if brick["type"] == "CONDITIONAL":
+            for branch in brick["data"]["branches"]:
+                set_enlarge(branch["bricks"], types, assets)
+            set_enlarge(brick["data"]["else"], types, assets)
+            continue
+        meta = brick.get("meta") or {}
+        if brick["type"] not in ENLARGEABLE or not meta.get("placeholder"):
+            continue
+        ids = [i for i in meta.get("images") or [meta.get("placeholder_id")] if i]
+        kinds = {str((assets.get(i) or {}).get("type") or "") for i in ids} - {""} or {str(meta["placeholder"])}
+        brick["data"].setdefault("properties", {})["enableEnlarge"] = bool(kinds & types)
+
+
 def context(course: dict, assets: dict[str, dict] | None = None) -> dict:
     """What turning the `.md` of a course into bricks needs: the directives, the syntax of the language, the media."""
     assets = manifest_assets(course) if assets is None else assets
@@ -1140,8 +1178,11 @@ def build_plan(course: dict, unit: dict, assets: dict[str, dict] | None = None,
             if lesson["type"] == "content" and lesson["bricks"] and lesson["bricks"][0]["type"] == "SIMULATION":
                 lesson["bricks"][0]["meta"]["blocks"] = True
     if coursemod.backend(course) == "creator" and not simulations and course.get("_project"):
+        enlarge = (config.effective("media", course["_project"], course).value or {}).get("enlarge")
         for lesson in lessons:
             lesson["bricks"] = for_creator(lesson["bricks"], ctx, lesson["key"])
+            if enlarge is not None:
+                set_enlarge(lesson["bricks"], {str(k) for k in enlarge}, ctx["assets"])
     for lesson in lessons:
         for brick in lesson["bricks"]:
             brick["hash"] = brick_hash(brick)

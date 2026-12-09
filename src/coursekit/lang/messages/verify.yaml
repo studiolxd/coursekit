@@ -159,3 +159,15 @@ few_photos: {es: "content.md: {count} fotografía(s) o captura(s) < {needed}: la
 visuals_mostly_drawn: {es: "content.md: {drawn} de {count} recursos visuales son infografías o esquemas (más del {share} %): alguno estaría mejor como foto de la situación, captura de la aplicación o ilustración", en: "content.md: {drawn} of {count} visual resources are infographics or diagrams (over {share} %): some would be better as a photo of the situation, a capture of the application or an illustration"}
 placeholder_in_directive: {es: "{file}:{line}: un recurso multimedia dentro de :::{name} se perdería: solo va dentro de un panel de {allowed} (uno por panel), o fuera de la directiva", en: "{file}:{line}: a media placeholder inside :::{name} would be lost: it goes only inside a panel of {allowed} (one per panel), or outside the directive"}
 panel_two_media: {es: "{file}:{line}: un panel lleva un solo recurso multimedia: pasa este a otro panel o fuera de la directiva", en: "{file}:{line}: a panel carries one media placeholder only: move this one to another panel or out of the directive"}
+long_paragraph:
+  es: "{label}: un párrafo de {words} palabras (máximo {limit}): una idea por párrafo; pártelo donde cambia la idea: «{start}»"
+  en: "{label}: a paragraph of {words} words (at most {limit}): one idea per paragraph; split it where the idea changes: «{start}»"
+few_photos_for_words:
+  es: "content.md: {count} fotografía(s) o captura(s) para {words} palabras de contenido; harían falta unas {needed} (una por cada {per} palabras): pon la foto de la situación donde el texto la describe, al principio, en medio o al final del apartado"
+  en: "content.md: {count} photograph(s) or capture(s) for {words} words of content; about {needed} are needed (one for every {per} words): put the photo of the situation where the text describes it, at the start, in the middle or at the end of the section"
+photos_all_opening:
+  es: "content.md: las {count} fotografías abren su apartado: ponlas donde el texto describe la situación que muestran (en medio o al final también), no siempre al principio"
+  en: "content.md: all {count} photographs open their section: put them where the text describes the situation they show (in the middle or at the end too), not always at the start"
+ableist_expression:
+  es: "{label}: «{expression}» (líneas {lines}) es capacitista o usa el cuerpo como metáfora; mejor: {alternative}"
+  en: "{label}: “{expression}” (lines {lines}) is ableist or uses the body as a metaphor; better: {alternative}"

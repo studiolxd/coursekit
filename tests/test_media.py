@@ -52,6 +52,25 @@ def test_extract_plan_and_set(course, capsys):  # noqa: F811
     assert "Descargar: Anatomía de una contraseña" in attachment["data"]["content"]["title"]
 
 
+def test_which_images_can_be_enlarged_is_set_by_their_type(course, capsys):  # noqa: F811
+    import_theme(course)
+    assert main(["media", "extract", "PWD"]) == 0
+    assert main(["media", "set", "PWD", "U1-S2-M1", "--status", "uploaded", "--asset-path", "p/a.png", "--depicts", "concept",
+                 "--alt", "Partes de una contraseña", "--force"]) == 0
+
+    def image_props():
+        assert main(["assemble", "plan", "PWD", "--unit", "1"]) == 0
+        plan = json.loads((course / "assembly" / "unit-01.plan.json").read_text(encoding="utf-8"))
+        return next(b for lesson in plan["lessons"] for b in lesson["bricks"] if b["type"] == "IMAGE")["data"]["properties"]
+
+    assert "enableEnlarge" not in image_props()  # null: the theme of creator decides
+    config = course.parent.parent / "config" / "media.yaml"
+    config.write_text("enlarge: [infographic, diagram]\n", encoding="utf-8")
+    assert image_props()["enableEnlarge"] is True
+    config.write_text("enlarge: [image]\n", encoding="utf-8")
+    assert image_props()["enableEnlarge"] is False
+
+
 def test_changed_placeholder_goes_back_to_pending(course, capsys):  # noqa: F811
     import_theme(course)
     assert main(["media", "extract", "PWD"]) == 0
@@ -62,6 +81,51 @@ def test_changed_placeholder_goes_back_to_pending(course, capsys):  # noqa: F811
     assert main(["media", "extract", "PWD"]) == 0
     asset = manifest(course)[0]
     assert asset["status"] == "pending" and "produce it again" in asset["note"]
+
+
+PHOTO = """> **[RECURSO MULTIMEDIA — Imagen]**
+> **Título:** Una persona ante el ordenador
+> **Descripción:** Foto de la situación.
+> **Cómo se elabora:** Banco de imágenes.
+> **Especificaciones:** 1600 × 1067.
+
+"""
+
+
+def test_a_resource_added_before_another_does_not_take_what_the_other_had(course, capsys):  # noqa: F811
+    import_theme(course)
+    assert main(["media", "extract", "PWD"]) == 0
+    files = course / "media" / "files"
+    files.mkdir(exist_ok=True)
+    (files / "U1-S2-M1.svg").write_text('<svg data-id="U1-S2-M1"/>', encoding="utf-8")
+    (course / "media" / "scripts").mkdir(exist_ok=True)
+    (course / "media" / "scripts" / "U1-S2-M1.md").write_text("# U1-S2-M1\n", encoding="utf-8")
+    assert main(["media", "set", "PWD", "U1-S2-M1", "--status", "produced", "--depicts", "concept", "--alt", "Partes",
+                 "--file", "media/files/U1-S2-M1.svg"]) == 0
+    content = course / "content" / "unit-01" / "content.md"
+    text = content.read_text(encoding="utf-8")
+    content.write_text(text.replace("*[Objetivo U1.2 — Identificar]*\n", "*[Objetivo U1.2 — Identificar]*\n\n" + PHOTO, 1),
+                       encoding="utf-8")
+    capsys.readouterr()
+    assert main(["media", "extract", "PWD"]) == 0
+    assert "U1-S2-M1 → U1-S2-M2" in capsys.readouterr().out
+    assets = {a["id"]: a for a in manifest(course)}
+    assert assets["U1-S2-M1"]["type"] == "image" and assets["U1-S2-M1"]["status"] == "pending"
+    assert assets["U1-S2-M1"]["alt"] is None and assets["U1-S2-M1"]["file"] is None
+    moved = assets["U1-S2-M2"]
+    assert moved["type"] == "infographic" and moved["status"] == "produced" and moved["alt"] == "Partes"
+    assert moved["file"] == "media/files/U1-S2-M2.svg"
+    assert (files / "U1-S2-M2.svg").read_text(encoding="utf-8") == '<svg data-id="U1-S2-M2"/>'
+    assert not (files / "U1-S2-M1.svg").exists()
+    assert (course / "media" / "scripts" / "U1-S2-M2.md").exists()
+
+    # and back: removing the photo moves it to its first place again
+    content.write_text(text, encoding="utf-8")
+    assert main(["media", "extract", "PWD"]) == 0
+    assets = {a["id"]: a for a in manifest(course)}
+    assert assets["U1-S2-M1"]["type"] == "infographic" and assets["U1-S2-M1"]["alt"] == "Partes"
+    assert assets["orphaned-U1-S2-M1"]["status"] == "orphaned" and assets["orphaned-U1-S2-M1"]["type"] == "image"
+    assert (files / "U1-S2-M1.svg").exists()
 
 
 def test_bad_status_and_unknown_asset(course, capsys):  # noqa: F811

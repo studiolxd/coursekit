@@ -56,6 +56,13 @@ progress:
   outline: false
   height: 10
 
+# The number of a step or of an item of a list (the circle of a number, or a square with the radius of `shapes`): `fill`, its
+# colour (a role of the theme or a hex of the brand); `ink`, the colour of the number (a role or a hex; null: the one that reads
+# on the fill: `on-accent` on the accent, else the text or the background colour, whichever contrasts more).
+badge:
+  fill: accent
+  ink: null
+
 # How a scene marks the word the narration stresses (`stress` of a quote, a key phrase, a title): underline (a line that draws
 # itself under it), highlight (a band of the accent behind it) or colour (the word turns to the accent).
 stress: underline

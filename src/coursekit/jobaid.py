@@ -132,9 +132,29 @@ def page_html(project: Project, course: dict | None, title: str, subtitle: str, 
     return html, warnings
 
 
+HEADING_RE = re.compile(r"^\s*(?:#{1,6}\s+(.+?)\s*#*|\*\*(.+?)\*\*)\s*$")
+
+
+def _plain(text: str) -> str:
+    return re.sub(r"[\W_]+", " ", text.casefold()).strip()
+
+
+def without_title(body: str, title: str) -> str:
+    """The text without a first heading that only repeats the title: the template already prints it at the top."""
+    lines = body.splitlines()
+    first = next((i for i, line in enumerate(lines) if line.strip()), None)
+    if first is None:
+        return body
+    m = HEADING_RE.match(lines[first])
+    if m and _plain(m.group(1) or m.group(2) or "") == _plain(title):
+        return "\n".join(lines[first + 1:]).strip("\n")
+    return body
+
+
 def render(project: Project, course: dict | None, title: str, subtitle: str, body: str, language: str,
            out: Path) -> tuple[Path, list[str]]:
     """The PDF of a job aid, and the warnings of its style."""
+    body = without_title(body, title)
     if not body.strip():
         raise JobAidError(t("jobaid", "no_body", title=title))
     out.parent.mkdir(parents=True, exist_ok=True)

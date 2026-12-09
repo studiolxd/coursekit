@@ -164,13 +164,18 @@ def test_verify_reports_problems(project, monkeypatch, capsys):
     assert "emoji/pictograph not allowed" in out
 
 
-def test_status_outline_and_rules(project, capsys):
+def test_status_outline_and_rules(project, capsys, monkeypatch):
     assert main(["status"]) == 0
     assert "no courses yet" in capsys.readouterr().out
     assert main(["new", "Contraseñas", "1", "--code", "P3"]) == 0
     capsys.readouterr()
     assert main(["status", "P3"]) == 0
-    assert "Next step:" in capsys.readouterr().out
+    out = capsys.readouterr().out
+    assert "Next step:" in out and "web search: no provider in the .env" in out
+    monkeypatch.setenv("RESEARCH_PROVIDER", "exa")
+    monkeypatch.setenv("EXA_API_KEY", "k")
+    assert main(["status"]) == 0
+    assert "web search: exa" in capsys.readouterr().out
     write_course_rules(project / "courses" / "P3")
     assert main(["rules", "P3", "--changed"]) == 0
     out = capsys.readouterr().out

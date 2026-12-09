@@ -113,14 +113,23 @@ colours, `origin.derived`), and the radius and the shadow are its defaults. The 
    typography of each role of the text (`text`: `display`, `heading`, `kicker`, `body`, `quote`, `statement`, `stat`, `step`…
    with the family of one of the fonts of the brand, the size, the weight, the case, the tracking and the colour of a role of
    the theme, from the type scale of the brand); the fonts reach the videos by themselves from
-   `theme/branding/fonts/fonts.css`. A logo in the videos only if the brand or the person asks for it.
+   `theme/branding/fonts/fonts.css`. The number of a step or of an item (`badge`: its `fill` and its `ink`, a role of the
+   theme or a hex of the brand) in the colour the brand marks its steps with, which is not always the accent. A logo in
+   the videos only if the brand or the person asks for it.
    The case and the tracking of a role come from what the components of the brand do, never from the name or the comment of
    a token: a token meant for uppercase labels that no component uses says nothing about the brand. The defaults of the
    package (`config/video.example.yaml`) are not the brand: read them, and set every value the brand contradicts (a kicker in
    uppercase when the brand writes nothing in uppercase: `transform: none` and its tracking). How the brand marks what is
    active in its navigation (a menu, tabs, the steps of a process: a bar, a fill, a line, only the weight; the rest stepping
    back or not) becomes the defaults of the `chapter` scene (`mark`, `emphasis`, `others`, `done`).
-6. Write `theme/branding/media-style.md` (a course with its own brand: `courses/<CODE>/theme/branding/media-style.md`), in the
+6. **References of the illustration, before the guide.** The style of the illustrations is never assumed ("flat
+   illustration in the colours of the palette" is a guess, not the brand). If the brand material brings no illustrations
+   (`theme/branding/style/`, the illustration sources of `links.md`), ask the person for references: illustrations of the
+   brand, of its website or of others they like, as files in `theme/branding/style/` or as addresses. If there are none,
+   generate trials with the image provider of the project: one concept of the courses drawn in three or four different
+   styles (line in one ink, flat colour, a texture...), in `theme/branding/style/trials/`; show them and let the person
+   choose. The chosen trials stay in `style/` as the references, and the guide describes that style.
+7. Write `theme/branding/media-style.md` (a course with its own brand: `courses/<CODE>/theme/branding/media-style.md`), in the
    language of the courses, with these sections and only what the brand material says, each rule followed by its source
    (file and section) in brackets:
    - what the guide is for, and that in the resources it wins over the tokens when they differ;
@@ -131,14 +140,14 @@ colours, `origin.derived`), and the radius and the shadow are its defaults. The 
    - typography: the families, their weights and what each one is for, and that the files are in `fonts/`;
    - shape: corners, borders, shadows;
    - icons: which set and where its files are (`icons/`, when the brand brings them), its rules measured on those files
-     (grid, stroke, joins, live area), and how to draw a missing one with the same criteria (see step 6b);
+     (grid, stroke, joins, live area), and how to draw a missing one with the same criteria (see step 7b);
    - motion: durations and curves, reduced motion;
    - videos: what the brand and `notes.md` say of the videos made as a montage: the background of the scenes, the shapes and
      the weights, the character of the motion (each with the value of `config/video.yaml` it becomes), how the text enters
      and stays on screen, and the scenes to prefer or to avoid; the gallery (`coursekit video gallery`) shows them drawn;
    - images and illustration: what the brand and `notes.md` say of photography and of each kind of illustration (a concept
      illustration that goes with the content, a scene with characters, a diagram): its style, its palette, when the accent
-     may appear, and its sources (the illustration sources of `links.md`, with the previews of `style/`; the reference scenes of `style/scenes/`);
+     may appear, and its sources (the references of step 6 and the illustration sources of `links.md`, with the previews of `style/`; the reference scenes of `style/scenes/`), described from what those references show;
    - logo: when it is used and when not;
    - what never appears;
    - the indications of `notes.md`: a table with **every** line of `notes.md`, copied exactly as it is, and the section of
@@ -147,7 +156,7 @@ colours, `origin.derived`), and the radius and the shadow are its defaults. The 
      `coursekit media plan` warn of the lines the guide does not quote.
    A rule you infer and the brand does not state is not written as a rule: it goes as a question. The person's
    `notes.md` weighs more than the rest.
-6b. **The icon set of the project.** Every icon of the courses comes from it, never from a generic set. `coursekit brand`
+7b. **The icon set of the project.** Every icon of the courses comes from it, never from a generic set. `coursekit brand`
    indexes the icons of the design system in `theme/branding/icons/` (`index.json`, and `sheet.svg` to see them all). When
    the brand brings none, or lacks the ones the courses always need, **design them** with the rules of the guide for icons,
    measured on what the brand does have (the stroke of its components, its corners, its weight, its type): at least the
@@ -156,7 +165,7 @@ colours, `origin.derived`), and the radius and the shadow are its defaults. The 
    --find "…"` and `--take <name>`), redrawn with the rules of the brand, never as it is. Save each one in
    `theme/branding/icons/<name>.svg` with a `<title>` that says its meaning, and say in the guide which were drawn. The
    person signs them with the guide.
-7. **Job aids** (the checklists and quick guides the learner downloads as a PDF) have a style of their own, because paper is
+8. **Job aids** (the checklists and quick guides the learner downloads as a PDF) have a style of their own, because paper is
    not a screen: set it from the brand as you set the one of the videos (step 5), in `config/media.yaml › job_aid` (a course
    with its own brand: `course.yaml › media › job_aid`). `text`, the typography of each part of the page (`kicker`, the course
    and the unit over the title; `title`; `heading`, the `##` of each block; `subheading`; `body`, the text, steps, checks and
@@ -173,7 +182,7 @@ colours, `origin.derived`), and the radius and the shadow are its defaults. The 
    `theme/branding/samples/job-aid.pdf` with sample text; it warns of a family that is not one of the fonts of the brand. Tell
    the person to open it, change what they ask and print it again. Add to the guide a section on the job aids (the style and,
    if any, the template, with their sources). The template is signed with the guide: changing it asks for a new signature.
-8. Tell the person to look at the gallery of the videos (`coursekit video gallery`, the project's; with `<CODE>`, a course's),
+9. Tell the person to look at the gallery of the videos (`coursekit video gallery`, the project's; with `<CODE>`, a course's),
    and at the sample of the job aids, to read the guide and to sign it: the guide of the project once for every course that uses it
    (`coursekit approve media-style`), the own guide of a course with its code (`coursekit approve media-style <CODE>`). No
    visual resource is produced until it is signed, and it is signed again when it changes. You never sign it.

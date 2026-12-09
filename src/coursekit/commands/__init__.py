@@ -184,7 +184,7 @@ def register(sub: argparse._SubParsersAction) -> None:
     p = sub.add_parser("media", help=t("commands", "help_media"))
     p.add_argument("action", choices=("extract", "plan", "providers", "set", "upload", "redo", "embed", "fit", "render", "narrate",
                                       "optimize", "adopt", "check", "sheet", "transcript", "stock", "anchors", "gallery",
-                                      "provisional", "icons", "report"))
+                                      "provisional", "icons", "report", "recolour"))
     p.add_argument("code", nargs="?")
     p.add_argument("id", nargs="?")
     p.add_argument("more", nargs="*", help=t("commands", "help_media_more"))

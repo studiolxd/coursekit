@@ -593,7 +593,8 @@ def _media(ctx: Context, course: dict) -> None:
     if outdated:
         ctx.log(t("handoff", "media_outdated_line", packages="; ".join(outdated)))
     _videos(ctx, course)
-    mediamod.extract(course)
+    for before, after in mediamod.extract(course)[1].items():
+        ctx.log(t("commands", "media_moved", old=before, new=after))
     if not capture.grants(ctx.project, ctx.code) and capture.interface_waiting(ctx.course()):
         # nobody can give the permission here: the person sees in time what it would capture, and how
         for line in capture.plan(ctx.project, ctx.course()):

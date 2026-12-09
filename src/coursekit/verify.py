@@ -687,6 +687,68 @@ def check_stretches(course: dict, label: str, lines: list[str], report: Report) 
             report.warn(t("verify", "long_stretch", label=label, words=count, limit=limit, start=readmod.start(run)))
 
 
+def check_paragraphs(course: dict, label: str, lines: list[str], report: Report) -> None:
+    """A warning for each paragraph of running prose longer than `content.paragraph_max_words`: one idea per paragraph, and a
+    short one is read on a screen."""
+    limit = int(coursemod.rules(course)["content"].get("paragraph_max_words") or 0)
+    if not limit:
+        return
+    for paragraph in readmod.stretches(lines, paragraphs=True):
+        count = len(readmod.words(paragraph))
+        if count > limit:
+            report.warn(t("verify", "long_paragraph", label=label, words=count, limit=limit, start=readmod.start(paragraph)))
+
+
+def check_photos(sections: list[tuple[Section, dict]], rules: dict, syntax: Syntax, report: Report) -> None:
+    """Photographs through the text of a unit (`content.photo_per_words`): one for about every so many words of its content
+    sections, and not always in the same place: a unit whose photographs all open their sections warns, as one that has too
+    few. Warnings only."""
+    kinds = set(rules.get("photo_types") or [])
+    per = int(rules.get("photo_per_words") or 0)
+    simulations = tuple(rules.get("simulation_directives") or ())
+    words, places = 0, []
+    for sec, spec in sections:
+        if spec["kind"] != "content":
+            continue
+        own = learner_words(sec.lines, syntax, simulations)
+        words += own
+        for ph in sec.placeholders:
+            if (syntax.media_type(ph.kind) or ph.kind) in kinds:
+                before = learner_words(sec.lines[:max(0, ph.line - sec.line - 1)], syntax, simulations)
+                places.append(before / own if own else 0)
+    needed = words // per if per else 0
+    if needed and len(places) < needed:
+        report.warn(t("verify", "few_photos_for_words", count=len(places), words=words, needed=needed, per=per))
+    if len(places) >= 3 and all(share < 0.15 for share in places):
+        report.warn(t("verify", "photos_all_opening", count=len(places)))
+
+
+def check_alt_texts(course: dict, unit: dict, report: Report) -> None:
+    """The alternative texts of the resources of the unit already made, against `media › checks › alt_max_chars`."""
+    from coursekit import media as mediamod
+
+    if not (course["_dir"] / "media" / "manifest.yaml").exists():
+        return
+    _, _, data = mediamod.load_manifest(course["_dir"])
+    for asset in data["assets"]:
+        if asset.get("unit") == unit["n"] and asset.get("status") != "orphaned" and (warning := mediamod.long_alt_text(course, asset)):
+            report.warn(warning)
+
+
+def check_ableist(label: str, lines: list[str], mode: str, tokens: dict, report: Report) -> None:
+    """`rules › ableist_language: warn`: the expressions of the language that use a disability or a part of the body as a
+    metaphor («a ciegas», «con buen pie»), with an alternative (`lang/<code>.yaml › ableist`). Whole words, any case."""
+    if mode != "warn":
+        return
+    text = HTML_COMMENT_RE.sub(lambda m: "\n" * m.group(0).count("\n"), "\n".join(lines))
+    for expression, alternative in (tokens.get("ableist") or {}).items():
+        pattern = re.compile(r"(?<!\w)" + r"\s+".join(re.escape(w) for w in str(expression).split()) + r"(?!\w)", re.I)
+        found = [n for n, line in enumerate(text.splitlines(), 1) if pattern.search(line)]
+        if found:
+            shown = ", ".join(str(n) for n in found[:5]) + ("…" if len(found) > 5 else "")
+            report.warn(t("verify", "ableist_expression", label=label, lines=shown, expression=expression, alternative=alternative))
+
+
 def check_anchors(course: dict, unit: dict, report: Report) -> None:
     """The images with points of the unit: every point has a position, the crosshairs drawn on a produced image are the
     ones the content says (`coursekit media anchors`), and a `:::labelled-graphic` names the placeholder of its own section (there
@@ -874,6 +936,8 @@ def verify_unit(course: dict, unit: dict) -> Report:
     check_forbidden(content_path.name, text.splitlines(), forbidden, report, registry)
     inclusive = coursemod.inclusive_language(all_rules)
     check_inclusive(content_path.name, text.splitlines(), inclusive, tokens, report)
+    ableist = str(all_rules.get("ableist_language") or "off")
+    check_ableist(content_path.name, text.splitlines(), ableist, tokens, report)
     report.family = "structure"
     sections = split_sections(text, syntax)
     specs = unit.get("sections") or []
@@ -939,6 +1003,7 @@ def verify_unit(course: dict, unit: dict) -> Report:
         check_readability(course, label, sec.lines, report)
         if not imported:  # the text of an imported course is the client's: the review proposes how to split it
             check_stretches(course, label, sec.lines, report)
+            check_paragraphs(course, label, sec.lines, report)
         report.family = "activities"
         needed_reflections = int(rules.get("reflections_per_unit") or 0)
         if spec["n"] == closing and sec.directives.count("reflection") < needed_reflections:
@@ -1006,6 +1071,8 @@ def verify_unit(course: dict, unit: dict) -> Report:
     if len(kinds) < needed_types:
         shortfall(t("verify", "few_placeholder_types", count=len(kinds), needed=needed_types))
     check_visual_mix(placeholders, rules, syntax, report)
+    check_photos([(by_n[spec["n"]], spec) for spec in specs if spec["n"] in by_n], rules, syntax, report)
+    check_alt_texts(course, unit, report)
 
     report.family = "activities"
     quiet = list(parse_directives(Path("content.md"), text.splitlines(), rules, Report()))
@@ -1027,6 +1094,7 @@ def verify_unit(course: dict, unit: dict) -> Report:
         check_forbidden(assessment_path.name, a_text.splitlines(), forbidden, report, registry)
         format_headings = tuple(f"### {tokens[k]}" for k in ("assessment_instructions", "assessment_bank"))
         check_inclusive(assessment_path.name, a_text.splitlines(), inclusive, tokens, report, format_headings)
+        check_ableist(assessment_path.name, a_text.splitlines(), ableist, tokens, report)
         report.family = "activities"
         directives = list(parse_directives(assessment_path, a_text.splitlines(), rules, report))
         assessment_directives = directives

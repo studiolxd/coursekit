@@ -52,6 +52,9 @@ export type Style = {
   chart?: { series: string[]; single?: string; bar: number; end: number | null; rest: "dim" | "muted"; rest_color: string };
   /** The bars that show an advance (config/video.yaml › progress): the rail, what is done, and a line around the rail. */
   progress?: { track: string; fill: string; outline: boolean; height?: number };
+  /** The number of a step or of an item (config/video.yaml › badge): its fill and its ink, a role or a hex; null ink: the one
+   *  that reads on the fill. */
+  badge?: { fill: string; ink: string | null };
   /** How the stressed word of a scene is marked (config/video.yaml › stress). */
   stress?: "underline" | "highlight" | "colour";
   logo?: { src: string; corner: string; scenes: string[]; size: number } | null;

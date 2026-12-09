@@ -253,7 +253,8 @@ A **job aid** (`{{t_job_aid}}`) has, after the fields, its text in Markdown on l
 
 - Alone, between paragraphs: a figure with its caption.
 - **Beside its paragraph**: an image placeholder with a fifth field, `> **{{t_layout_field}}:** {{t_layout_beside}}`, goes beside
-  the paragraph written right after it (one paragraph).
+  the paragraph written right after it (one paragraph: the next ones go below, at full width). Before a list it takes the
+  list; a paragraph that introduces a list (ending in a colon) takes its list along (the objectives of the introduction).
 - **Several in a row**, with nothing between them: the images go together, as a grid (up to four) or a carousel of images.
 - **Inside a panel** of `:::accordion`, `:::tabs` or `:::carousel` (after the `#### Title` of the panel, among its text): it
   becomes the medium of that panel, one per panel. A procedure on a screen is a carousel whose every step carries its capture.
