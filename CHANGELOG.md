@@ -7,6 +7,8 @@ status of the [README](README.md#status). Versions are published on PyPI as `slx
 
 ## Unreleased
 
+## 0.10.0 — 2026-12-09
+
 - A resource keeps what was made for it when a placeholder is added or removed before it in its section: `coursekit media extract` follows each resource by its type and title and moves its record (status, recipe, alt text, platform path) and its files to its new id (`U1-S3-M1 → U1-S3-M2`). Before, the resources after it took the files and alt texts of the ones before.
 - An image with `Layout: beside the text` takes only the paragraph after it, as the documentation said (it took every paragraph up to the next block), or a list, or the sentence that introduces a list with its list: the objectives of an introduction go beside an illustration.
 - `coursekit media stock --photos`: a provider that fails (an expired key) is a warning and the photographs of the others are still shown; the search asks for the orientation of the specifications of the resource (a size, a ratio, a word such as «horizontal») and leaves out what does not fit, and `--take` refuses a photograph of another orientation and cuts and reduces it to the ratio and width asked.

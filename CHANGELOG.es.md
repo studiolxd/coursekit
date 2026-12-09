@@ -7,6 +7,8 @@ qué no está hecho está en el estado del [README](README.es.md#estado). Las ve
 
 ## Sin publicar
 
+## 0.10.0 — 2026-12-09
+
 - Un recurso conserva lo que se hizo para él cuando se añade o se quita un marcador antes que él en su apartado: `coursekit media extract` sigue cada recurso por su tipo y su título y lleva su registro (estado, receta, texto alternativo, ruta en la plataforma) y sus ficheros a su id nuevo (`U1-S3-M1 → U1-S3-M2`). Antes, los recursos siguientes se quedaban con los ficheros y los textos alternativos de los anteriores.
 - Una imagen con `Disposición: junto al texto` se lleva solo el párrafo siguiente, como decía la documentación (se llevaba todos hasta el siguiente bloque), o una lista, o la frase que presenta una lista con su lista: los objetivos de una introducción van junto a una ilustración.
 - `coursekit media stock --photos`: un proveedor que falla (una clave caducada) es un aviso y se siguen mostrando las fotografías de los demás; la búsqueda pide la orientación de las especificaciones del recurso (un tamaño, una proporción, una palabra como «horizontal») y deja fuera lo que no encaja, y `--take` rechaza una fotografía de otra orientación y la recorta y reduce a la proporción y la anchura pedidas.
